@@ -46,7 +46,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
         print(f'[proxy] {args[0]} {args[1]}')
 
 if __name__ == '__main__':
-    server = HTTPServer(('localhost', PORT), ProxyHandler)
+    server = HTTPServer(('0.0.0.0', PORT), ProxyHandler)
     print(f'✓ Claude proxy actief op http://localhost:{PORT}')
     print('  Open Figma plugin en vertaal. Stop: Ctrl+C\n')
     try:
