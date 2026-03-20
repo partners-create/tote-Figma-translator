@@ -1,0 +1,23 @@
+# Secrets — never commit
+.env
+credentials.json
+token.json
+
+# Temporary processing files (regenerated as needed)
+.tmp/
+
+# Python virtual environment
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/

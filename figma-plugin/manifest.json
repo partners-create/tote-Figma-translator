@@ -1,0 +1,12 @@
+{
+  "name": "Creative Translator",
+  "id": "creative-translator",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["https://api.dropboxapi.com", "https://content.dropboxapi.com", "https://api.anthropic.com", "https://tote-figma-translator.onrender.com"],
+    "reasoning": "Calls Claude API to auto-translate Figma text nodes into multiple languages, and uploads translated frame exports as PNG files to Dropbox."
+  }
+}

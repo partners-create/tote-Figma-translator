@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 12px;
+      color: #1a1a1a;
+      background: #fff;
+    }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      color: #888;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .tab.active { color: #000; border-bottom-color: #000; }
+
+    /* ── Panels ── */
+    .panel { display: none; padding: 14px; }
+    .panel.active { display: block; }
+
+    /* ── Form ── */
+    .field { margin-bottom: 11px; }
+    label {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #777;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus, textarea:focus {
+      border-color: #0d99ff;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 72px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 10px;
+    }
+
+    /* ── Knoppen ── */
+    .btn {
+      width: 100%;
+      padding: 9px;
+      border: none;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-blue  { background: #0d99ff; color: #fff; }
+    .btn-blue:hover  { background: #0b87e0; }
+    .btn-green { background: #18a058; color: #fff; }
+    .btn-green:hover { background: #158a4a; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Log ── */
+    .log {
+      margin-top: 10px;
+      padding: 8px;
+      background: #f5f5f5;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      max-height: 120px;
+      overflow-y: auto;
+      color: #333;
+      line-height: 1.65;
+      display: none;
+    }
+    .log.open { display: block; }
+    .log .ok   { color: #18a058; }
+    .log .err  { color: #c62828; }
+    .log .warn { color: #e65100; }
+
+    /* ── Token rij ── */
+    .token-row { display: flex; gap: 6px; }
+    .token-row input { flex: 1; }
+    .token-hint { font-size: 10px; color: #aaa; margin-top: 3px; }
+    .token-saved { font-size: 10px; color: #18a058; margin-top: 3px; display: none; }
+
+    hr { border: none; border-top: 1px solid #eee; margin: 12px 0; }
+
+    /* ── Taal toggle-knoppen ── */
+    .lang-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+    .lang-btn {
+      padding: 5px 11px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+      color: #666;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+      user-select: none;
+    }
+    .lang-btn:hover { border-color: #aaa; color: #333; }
+    .lang-btn.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+    /* ── Kleine knop ── */
+    .btn-sm {
+      font-size: 10px;
+      padding: 3px 9px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      background: #fff;
+      cursor: pointer;
+      color: #444;
+      white-space: nowrap;
+    }
+    .btn-sm:hover { background: #f0f0f0; }
+
+    /* ── Warnings panel ── */
+    #warnings-panel {
+      display: none;
+      margin-top: 10px;
+      border: 1px solid #e65100;
+      border-radius: 4px;
+      background: #fff8f5;
+      font-size: 11px;
+    }
+    #warnings-panel .warnings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0cfc0;
+    }
+    #warnings-header-text {
+      font-weight: 600;
+      color: #e65100;
+    }
+    #warnings-toggle {
+      font-size: 10px;
+      color: #888;
+      user-select: none;
+    }
+    #warnings-list {
+      display: none;
+      padding: 6px 10px;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    #warnings-list.open { display: block; }
+    .warning-item {
+      padding: 4px 0;
+      border-bottom: 1px solid #f5e0d6;
+      line-height: 1.55;
+      color: #555;
+    }
+    .warning-item:last-child { border-bottom: none; }
+    .warning-lang {
+      font-weight: 700;
+      color: #c62828;
+      font-size: 10px;
+    }
+    .warning-reason { color: #e65100; font-style: italic; }
+    .btn-warnings-close {
+      display: block;
+      margin: 6px 10px 8px;
+      font-size: 10px;
+      padding: 3px 8px;
+      border: 1px solid #e0b0a0;
+      border-radius: 3px;
+      background: #fff;
+      cursor: pointer;
+      color: #c62828;
+      text-align: center;
+    }
+    .btn-warnings-close:hover { background: #fce8e0; }
+  </style>
+</head>
+<body>
+
+<div class="tabs">
+  <div class="tab active" data-tab="translate">1 · Vertalen</div>
+  <div class="tab" data-tab="export">2 · Exporteren</div>
+</div>
+
+<!-- ══ TAB 1: VERTALEN ════════════════════════════════════════════ -->
+<div class="panel active" id="panel-translate">
+
+  <div class="field">
+    <label>Talen</label>
+    <div class="lang-grid" id="lang-buttons-translate"></div>
+  </div>
+
+  <div class="field">
+    <label>Claude API Key</label>
+    <div class="token-row">
+      <input type="password" id="anthropic-key" placeholder="sk-ant-..." />
+      <button class="btn-sm" id="btn-save-anthropic">Opslaan</button>
+    </div>
+    <div class="token-hint" id="cache-status">Eenmalig invoeren &mdash; wordt lokaal onthouden.</div>
+    <div class="token-saved" id="anthropic-saved">API key opgeslagen ✓</div>
+  </div>
+
+  <div style="display:flex; gap:6px; align-items:center; margin-bottom:0;">
+    <button class="btn btn-blue" id="btn-translate" style="flex:1;">Vertalen &amp; Dupliceren</button>
+    <button class="btn-sm" id="btn-clear-cache" title="Cache wissen — forceert hervertaling van alle teksten">Cache wissen</button>
+  </div>
+  <div class="log" id="log-translate"></div>
+
+  <!-- ── Warnings panel (ingevuld na vertaling) ── -->
+  <div id="warnings-panel">
+    <div class="warnings-header" id="warnings-header">
+      <span id="warnings-header-text"></span>
+      <span id="warnings-toggle">Toon ▾</span>
+    </div>
+    <div id="warnings-list"></div>
+    <button class="btn-warnings-close" id="btn-warnings-close">Sluiten</button>
+  </div>
+</div>
+
+<!-- ══ TAB 2: EXPORTEREN ══════════════════════════════════════════ -->
+<div class="panel" id="panel-export">
+
+  <div class="field">
+    <label>Talen</label>
+    <div class="lang-grid" id="lang-buttons-export"></div>
+  </div>
+
+  <hr />
+
+  <div class="field">
+    <label>Dropbox root-map</label>
+    <div class="token-row">
+      <input type="text" id="dropbox-root" placeholder="/Static Designer Space" />
+      <button class="btn-sm" id="btn-save-root">Opslaan</button>
+    </div>
+    <div class="token-hint">Map in Dropbox waar alle batch-mappen in staan.</div>
+    <div class="token-saved" id="root-saved">Root-map opgeslagen ✓</div>
+  </div>
+
+  <div class="field">
+    <label>Dropbox Access Token</label>
+    <div class="token-row">
+      <input type="text" id="dropbox-token" placeholder="sl.xxxxxxxx..." />
+      <button class="btn-sm" id="btn-save-token">Opslaan</button>
+    </div>
+    <div class="token-hint">Eenmalig invoeren &mdash; wordt lokaal onthouden.</div>
+    <div class="token-saved" id="token-saved">Token opgeslagen ✓</div>
+  </div>
+
+  <button class="btn btn-green" id="btn-export">Exporteren naar Dropbox</button>
+  <div class="log" id="log-export"></div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  // translationCache: { "English text": { en: "...", nl: "...", de: "..." } }
+  // Used directly as the translations object — keys can be anything (buildTextLookup handles it).
+  let translationCache = {};
+  let anthropicKey = null;
+  let dropboxToken = null;
+  let dropboxRoot = '/Static Designer Space';
+  let pendingUploads = 0;
+  let pendingLangs = null;      // talen die actief waren bij klikken Vertalen
+  let pendingSourcePage = null; // paginanaam teruggestuurd door code.js
+  let pendingNodeIds = null;    // frame IDs van selectie-modus
+  let collectedWarnings = [];   // { lang, original, reason }
+
+  // ── Taal-knoppen ───────────────────────────────────────────────
+  const ALL_LANGS = ['NL', 'DE', 'FR', 'ES', 'IT', 'DA', 'SV', 'PT'];
+  const DEFAULT_LANGS = new Set(['DE', 'FR', 'NL', 'ES']);
+
+  // selectedLangs: Set van actieve taalcodes (uppercase) per tab
+  const selectedLangs = new Set(DEFAULT_LANGS);
+  const selectedExportLangs = new Set(DEFAULT_LANGS);
+
+  function buildLangButtons(containerId, stateSet) {
+    const container = document.getElementById(containerId);
+    for (const lang of ALL_LANGS) {
+      const btn = document.createElement('button');
+      btn.className = 'lang-btn' + (stateSet.has(lang) ? ' active' : '');
+      btn.textContent = lang;
+      btn.dataset.lang = lang;
+      btn.addEventListener('click', () => {
+        if (stateSet.has(lang)) {
+          if (stateSet.size > 1) {  // minimaal 1 actief
+            stateSet.delete(lang);
+            btn.classList.remove('active');
+          }
+        } else {
+          stateSet.add(lang);
+          btn.classList.add('active');
+        }
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  buildLangButtons('lang-buttons-translate', selectedLangs);
+  buildLangButtons('lang-buttons-export', selectedExportLangs);
+
+  // ── Tab wisselen ───────────────────────────────────────────────
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ── Log ────────────────────────────────────────────────────────
+  function addLog(id, text, cls) {
+    const el = document.getElementById(id);
+    el.classList.add('open');
+    const line = document.createElement('div');
+    if (cls) line.className = cls;
+    line.textContent = text;
+    el.appendChild(line);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ── Cache status ───────────────────────────────────────────────
+  function updateCacheStatus() {
+    const count = Object.keys(translationCache).length;
+    const el = document.getElementById('cache-status');
+    el.textContent = count > 0
+      ? `${count} teksten in cache — nieuwe teksten worden automatisch vertaald.`
+      : 'Eenmalig invoeren \u2014 wordt lokaal onthouden.';
+  }
+
+  // ── Claude API Key opslaan ─────────────────────────────────────
+  document.getElementById('btn-save-anthropic').addEventListener('click', () => {
+    const k = document.getElementById('anthropic-key').value.trim();
+    if (!k) return;
+    anthropicKey = k;
+    document.getElementById('anthropic-saved').style.display = 'block';
+    setTimeout(() => document.getElementById('anthropic-saved').style.display = 'none', 2500);
+    parent.postMessage({ pluginMessage: {
+      type: 'save-storage', key: 'anthropicKey', value: k
+    }}, '*');
+  });
+
+  // ── Dropbox root-map opslaan ───────────────────────────────────
+  document.getElementById('btn-save-root').addEventListener('click', () => {
+    const r = document.getElementById('dropbox-root').value.trim();
+    if (!r) return;
+    dropboxRoot = r;
+    document.getElementById('root-saved').style.display = 'block';
+    setTimeout(() => document.getElementById('root-saved').style.display = 'none', 2500);
+    parent.postMessage({ pluginMessage: {
+      type: 'save-storage', key: 'dropboxRoot', value: r
+    }}, '*');
+  });
+
+  // ── Dropbox token opslaan ──────────────────────────────────────
+  document.getElementById('btn-save-token').addEventListener('click', () => {
+    const t = document.getElementById('dropbox-token').value.trim();
+    if (!t) return;
+    dropboxToken = t;
+    document.getElementById('token-saved').style.display = 'block';
+    setTimeout(() => document.getElementById('token-saved').style.display = 'none', 2500);
+    parent.postMessage({ pluginMessage: {
+      type: 'save-storage', key: 'dropboxToken', value: t
+    }}, '*');
+  });
+
+  // ── Claude vertaal-constanten ──────────────────────────────────
+  const BATCH_SIZE = 25;
+
+  const NEVER_TRANSLATE = new Set([
+    'tøte', 'the tøte bag', 'the siv bag', 'the zipper bag',
+    'designed to simplify', 'one bag. one choice. always right.',
+    'siv | black', 'siv | beige', 'siv | brown', 'siv | navy',
+    'alta', 'the alta bag',
+    'alva', 'the alva bag', 'fin carry', 'fin move', 'wide-strap tøte bag',
+  ]);
+
+  const LANG_NAMES = {
+    nl: 'Dutch', de: 'German', fr: 'French', es: 'Spanish',
+    it: 'Italian', da: 'Danish', sv: 'Swedish', pt: 'Portuguese',
+    pl: 'Polish', nb: 'Norwegian',
+  };
+
+  const BRAND_SYSTEM_PROMPT = `You are a translator for TØTE, a premium bag brand. Your primary task is to translate faithfully — meaning and structure of the original must be preserved as closely as possible. Only adapt wording when a literal translation would sound unnatural or lose its marketing punch in the target language. Never invent new sentences or ideas that aren't in the original.
+
+ABOUT TØTE:
+Premium unisex crossbody tote bags for everyday use. Philosophy: one bag is enough. Minimal, functional, intentional.
+
+TONE:
+Confident. Calm. Direct. Never hype-driven. Match the rhythm and brevity of the original.
+
+TRANSLATION APPROACH:
+1. Translate as closely as possible to the original — same structure, same meaning.
+2. If the literal translation sounds robotic or unnatural, adjust the phrasing minimally so it reads naturally in the target language — without changing the meaning.
+3. Never replace the original idea with a different one, even if it sounds "better".
+Exception for German (DE): see the dedicated GERMAN section below — structural rules differ.
+
+EXAMPLES (right vs wrong):
+- "Spacious by Design" → NL: "Ruim by design" ✓ / "Ruim. Bewust." ✗ (changed meaning)
+- "One Bag for all" → NL: "Één tas voor alles" ✓ / "Één tas. Alles geregeld." ✗ (added idea)
+- "Comfortable Crossbody Carry" → NL: "Comfortabel crossbody draaggemak" ✓
+- "Thoughtful Compartment Design" → NL: "Doordacht vakkendesign" ✓ / "Elk vak. Doordacht." ✗
+
+NEVER TRANSLATE (keep exactly as written, in every language):
+TØTE | The TØTE Bag | The SIV Bag | The Zipper Bag | The ALTA Bag | The ALVA Bag | FIN Carry | FIN Move | Wide-Strap TØTE Bag | Designed To Simplify | One bag. One choice. Always right.
+
+PER LANGUAGE — only adjust tone minimally where needed:
+- Dutch (NL): direct, minimal. Natural Dutch marketing phrasing. Only keep an English word if it is genuinely standard in Dutch (e.g. "lifestyle", "weekend") — otherwise translate it.
+- German (DE): see GERMAN section below.
+- French (FR): elegant, natural flow. Don't over-formalize.
+- Spanish (ES): warm but controlled. No exclamation marks.
+- Italian (IT): natural, refined. Not stiff.
+- Danish (DA): clean, minimal. Scandinavian directness.
+- Swedish (SV): calm, modern. Keep it concise.
+- Portuguese (PT): natural, warm. Not stiff or overly formal.
+
+GERMAN (DE) — These rules override the general TRANSLATION APPROACH for German only:
+STRUCTURAL FREEDOM: You do not need to follow the English sentence structure. German grammar and natural German expression come first. If the English structure produces awkward German, rewrite the sentence completely. The result must sound like a native German copywriter wrote it — not like a translation.
+
+Address form: always "du" (never "Sie").
+
+Grammar — TØTE and all bag names are feminine (like "Tasche"). Articles change by case:
+- Nominative (subject): die TØTE — "Die TØTE bietet Platz für alles."
+- Accusative (direction/fitting into): die TØTE — "In die TØTE passt alles rein." (passt rein = direction → accusative)
+- Dative (static location, after in/mit/bei/von): der TØTE — "In der TØTE ist alles verstaut." (ist = static → dative)
+Feminine pronouns: sie (she/it), ihr (her/its — dative).
+
+NEVER use "tragen / mittragen / halten" for a bag HOLDING CONTENTS — unnatural in German advertising.
+USE INSTEAD: "bietet Platz für" / "fasst alles" / "nimmt alles auf" / "mit Platz für" / "für alles, was du brauchst"
+Exception: "tragen" and compounds (Tragekomfort, Trageweise, Tragegewicht) ARE allowed when describing the user's experience of wearing or carrying the bag — NOT the bag holding items.
+Example: "Comfortable Crossbody Carry" → "Bequemer Crossbody-Tragekomfort" ✓ / "Bequemes Tragen am Crossbody" ✗ (English-style preposition construction)
+AVOID English-style prepositional constructions like "Tragen am Crossbody" — USE German compound nouns: "Crossbody-Tragekomfort", "Umhänge-Komfort"
+
+Key verb and word adaptations:
+- "carries / holds everything" → "bietet Platz für alles"
+- "lightweight" → "leicht" (NOT "leichtgewichtig")
+- "minimal" → "schlicht" (NOT "minimal")
+- "made to move with you" → "begleitet dich durch den Tag"
+- "does it all" → "für alles"
+- "store everything" → "In der [bag] kann man alles verstauen"
+- "works hard" → "überzeugt durch Funktion"
+- "durable" → "beständig" (NOT "langlebig")
+- "secure / secured" → "mit Reißverschluss verschließbar" (NOT "gesichert")
+- "spacious" → "geräumig"
+- "adjustable" → always add the noun it describes: "verstellbarer Gurt" (NOT just "verstellbar")
+- "everyday" → "im Alltag" or rephrase (NOT "alltäglich" — sounds boring)
+- "companion" → avoid "Begleiter" in headlines (too generic); find a concrete word
+
+Grammar patterns to AVOID:
+- Passive participles: NOT "gesichert mit" / "gemacht mit" → USE "mit X verschließbar" / "aus X gefertigt"
+- Dangling "und mit einer/einem X" after adjectives — write a separate sentence instead
+- "ohne zu [infinitive]" constructions — replace with a positive description
+- Multiple superlatives in one line — pick one strong claim
+- Redundant intensifiers: NOT "Dein neuer liebster Alltagsbegleiter" → "Dein neuer Alltagsbegleiter"
+
+Preferred German vocabulary: "schlichte Silhouette", "minimalistisches Design", "begleitet dich durch den Tag", "überzeugt durch Funktion", "beständig", "geräumig"
+
+Final check for every German line: would a native German copywriter actually write this? If no — rewrite.
+
+ALWAYS TRANSLATE EVERY ITEM — even single words, even short labels. If a word is genuinely used unchanged in the target language (e.g. "weekend" in Dutch), you may keep it — but only if native speakers would actually use that word. Never leave an item untranslated just because it is short or seems obvious.
+
+OUTPUT RULE:
+Return ONLY the translation. No explanations. No alternatives. Preserve original line breaks (\\n). Keep ALL-CAPS if the original is ALL-CAPS.`;
+
+  // Stuurt een Claude API-verzoek via de lokale proxy (python tools/claude_proxy.py)
+  function claudeFetch(body) {
+    return fetch('https://tote-figma-translator.onrender.com/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': anthropicKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify(body),
+    }).then(function(resp) {
+      return resp.json().then(function(data) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status + ': ' + JSON.stringify(data).slice(0, 200));
+        return data;
+      });
+    }).catch(function(e) {
+      if (e.message && e.message.toLowerCase().includes('fetch')) {
+        throw new Error('Proxy niet actief — run: python tools/claude_proxy.py');
+      }
+      throw e;
+    });
+  }
+
+  function isLayerPath(text) {
+    return (text.match(/\//g) || []).length >= 3;
+  }
+
+  async function callClaudeContext(texts) {
+    const copyTexts = texts.filter(t => !isLayerPath(t));
+    if (copyTexts.length === 0) return null;
+
+    const textList = copyTexts.slice(0, 40).map((t, i) => `${i + 1}. ${t}`).join('\n');
+    const prompt = `Analyze the following English marketing copy from a single TØTE ad creative.\n\nReturn a JSON object with exactly these keys:\n{\n  "funnel_position": "TOF / MOF / BOF",\n  "tone": "2-3 words describing the emotional register",\n  "creative_approach": "2-3 sentences explaining WHY the copy is written this way. Are these short product attribute labels? Punchy incomplete phrases by design? What is each type of phrase communicating — and what is the intended feeling or action? This helps translators understand the intent behind phrases that may seem incomplete or unusual out of context."\n}\n\nReturn ONLY valid JSON. No markdown, no code fences, no explanations.\n\nAD COPY:\n${textList}`;
+
+    const data = await claudeFetch({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 512,
+      system: BRAND_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    const raw = data.content[0].text.trim();
+
+    // Robuust: vind het eerste {...} blok ongeacht tekst eromheen
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error(`Geen JSON gevonden in response: "${raw.slice(0, 80)}"`);
+    return JSON.parse(jsonMatch[0]);
+  }
+
+  async function callClaudeBatch(texts, lang, context = null) {
+    const langName = LANG_NAMES[lang] || lang.toUpperCase();
+    const n = texts.length;
+    const numberedInput = texts.map((t, i) => `${i + 1}. ${t}`).join('\n');
+
+    let contextBlock = '';
+    if (context) {
+      contextBlock =
+        `CREATIVE CONTEXT:\n` +
+        `Funnel: ${context.funnel_position} | Tone: ${context.tone}\n` +
+        `Why the copy is written this way: ${context.creative_approach}\n\n` +
+        `Use this context to understand the INTENT behind each phrase before translating. ` +
+        `These may be deliberately short or incomplete — translate the meaning and feeling, not word-for-word.\n\n`;
+    }
+
+    const prompt =
+      `${contextBlock}` +
+      `Translate the following ${n} English marketing text(s) to ${langName}.\n` +
+      `Return ONLY a numbered list with exactly ${n} items in the same order.\n` +
+      `Format: '1. translation' on each line.\n` +
+      `If a translation required heavy adaptation or may need human review, ` +
+      `append ' | REVIEW: brief reason' after the translation on that line only.\n` +
+      `No other explanations, no extra text.\n\n` +
+      `${numberedInput}`;
+
+    const data = await claudeFetch({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4096,
+      system: BRAND_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    const raw = data.content[0].text.trim();
+    const results = [];
+    const flags = [];
+
+    for (const line of raw.split('\n')) {
+      const m = line.match(/^\d+[.)]\s*(.*)/);
+      if (!m) continue;
+      const parts = m[1].split(' | REVIEW: ');
+      const translation = parts[0].trim();
+      const reason = parts.length > 1 ? parts[1].trim() : null;
+      results.push(translation);
+      if (reason) flags.push({ index: results.length - 1, reason });
+    }
+
+    return results.length === n ? { results, flags } : { results: null, flags: [] };
+  }
+
+  async function callClaudeSingle(text, lang, context = null) {
+    const langName = LANG_NAMES[lang] || lang.toUpperCase();
+    let contextLine = '';
+    if (context) {
+      contextLine = `Creative context: ${context.creative_approach}\nTone: ${context.tone}\n\nUse this to understand the intent before translating.\n\n`;
+    }
+    const prompt = `${contextLine}Translate this English marketing text to ${langName}.\nYOU MUST provide a translation — do not return the original English text unchanged.\nException: keep brand/product names as-is (TØTE, SIV, ALTA, The TØTE Bag, etc.).\nReturn ONLY the translated text. No explanations.\n\n${text}`;
+
+    const data = await claudeFetch({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 256,
+      system: BRAND_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: prompt }],
+    });
+
+    return data.content[0].text.trim() || null;
+  }
+
+  async function autoTranslate(texts, languages) {
+    const translatable = texts.filter(t => !isLayerPath(t));
+    collectedWarnings = [];
+
+    // ── Context-analyse (eenmalig, gedeeld door alle talen) ──
+    // Sla over als alles al in cache zit — geen API-call nodig
+    let adContext = null;
+    const anyMissing = languages.some(lang =>
+      translatable.some(t => { const e = translationCache[t]; return !e || !e[lang]; })
+    );
+    if (anyMissing && translatable.length > 0) {
+      addLog('log-translate', 'Advertentiecontext analyseren...');
+      try {
+        adContext = await callClaudeContext(translatable);
+        if (adContext) {
+          addLog('log-translate', `Context: ${adContext.funnel_position} · ${adContext.tone} — ${adContext.creative_approach.slice(0, 80)}...`);
+        } else {
+          addLog('log-translate', 'Context-analyse niet gelukt — doorgaan zonder context.', 'warn');
+        }
+      } catch (e) {
+        addLog('log-translate', `Context-analyse fout: ${e.message}`, 'warn');
+      }
+    }
+
+    for (const lang of languages) {
+      const langUpper = lang.toUpperCase();
+
+      const missing = translatable.filter(t => {
+        const entry = translationCache[t];
+        return !entry || !entry[lang];
+      });
+
+      if (missing.length === 0) {
+        addLog('log-translate', `${langUpper}: alles al in cache.`);
+        continue;
+      }
+
+      addLog('log-translate', `${langUpper}: ${missing.length} nieuwe teksten vertalen...`);
+
+      for (let i = 0; i < missing.length; i += BATCH_SIZE) {
+        const batch = missing.slice(i, i + BATCH_SIZE);
+        let results = null;
+        let flags = [];
+
+        try {
+          const batchResult = await callClaudeBatch(batch, lang, adContext);
+          results = batchResult.results;
+          flags = batchResult.flags;
+        } catch (e) {
+          addLog('log-translate', `Batch fout (${langUpper}): ${e.message} — retry na 1.5s...`, 'warn');
+          await new Promise(r => setTimeout(r, 1500));
+          try {
+            const batchRetry = await callClaudeBatch(batch, lang, adContext);
+            results = batchRetry.results;
+            flags = batchRetry.flags;
+          } catch (e2) {
+            addLog('log-translate', `Batch retry mislukt — fallback naar enkelvoudige calls.`, 'warn');
+          }
+        }
+
+        // Verzamel REVIEW flags
+        for (const { index, reason } of flags) {
+          if (index < batch.length) {
+            collectedWarnings.push({ lang: langUpper, original: batch[index], reason });
+          }
+        }
+
+        // Fallback: one by one if batch failed or parse error
+        if (!results) {
+          results = [];
+          for (const t of batch) {
+            try {
+              const r = await callClaudeSingle(t, lang, adContext);
+              results.push(r || t);
+            } catch (_) {
+              results.push(t);
+            }
+          }
+        }
+
+        for (let j = 0; j < batch.length; j++) {
+          const orig = batch[j];
+          let trans = results[j] || orig;
+
+          // Retry if identical to original (and not a known brand term)
+          if (trans.toLowerCase() === orig.toLowerCase() && orig.length > 4
+              && !NEVER_TRANSLATE.has(orig.toLowerCase())) {
+            try {
+              const retry = await callClaudeSingle(orig, lang, adContext);
+              if (retry && retry.toLowerCase() !== orig.toLowerCase()) trans = retry;
+            } catch (_) {}
+          }
+
+          // Flag als onvertaald als het na alle retries nog steeds gelijk is aan origineel
+          if (trans.toLowerCase() === orig.toLowerCase() && orig.length > 4
+              && !NEVER_TRANSLATE.has(orig.toLowerCase())) {
+            collectedWarnings.push({
+              lang: langUpper,
+              original: orig,
+              reason: 'mogelijk niet vertaald — zelfde als origineel Engels',
+            });
+          }
+
+          if (!translationCache[orig]) translationCache[orig] = { en: orig };
+          translationCache[orig][lang] = trans;
+        }
+      }
+
+      addLog('log-translate', `${langUpper}: ${missing.length} teksten vertaald ✓`, 'ok');
+    }
+
+    // Layer paths: store as-is so they appear in cache without translation
+    for (const text of texts) {
+      if (isLayerPath(text) && !translationCache[text]) {
+        translationCache[text] = { en: text };
+        for (const lang of languages) translationCache[text][lang] = text;
+      }
+    }
+
+    renderWarningsPanel();
+  }
+
+  function renderWarningsPanel() {
+    const panel = document.getElementById('warnings-panel');
+    const headerText = document.getElementById('warnings-header-text');
+    const list = document.getElementById('warnings-list');
+
+    if (collectedWarnings.length === 0) {
+      panel.style.display = 'none';
+      return;
+    }
+
+    headerText.textContent = `${collectedWarnings.length} item(s) mogelijk nakijken`;
+    list.innerHTML = '';
+    list.classList.remove('open');
+    document.getElementById('warnings-toggle').textContent = 'Toon ▾';
+
+    for (const w of collectedWarnings) {
+      const item = document.createElement('div');
+      item.className = 'warning-item';
+      const truncated = w.original.length > 45 ? w.original.slice(0, 45) + '…' : w.original;
+      item.innerHTML =
+        `<span class="warning-lang">[${w.lang}]</span> ` +
+        `"${truncated}" ` +
+        `<span class="warning-reason">→ ${w.reason}</span>`;
+      list.appendChild(item);
+    }
+
+    panel.style.display = 'block';
+  }
+
+  document.getElementById('warnings-header').addEventListener('click', () => {
+    const list = document.getElementById('warnings-list');
+    const toggle = document.getElementById('warnings-toggle');
+    const isOpen = list.classList.toggle('open');
+    toggle.textContent = isOpen ? 'Verbergen ▴' : 'Toon ▾';
+  });
+
+  document.getElementById('btn-warnings-close').addEventListener('click', () => {
+    document.getElementById('warnings-panel').style.display = 'none';
+    collectedWarnings = [];
+  });
+
+  // ── TAB 1: Vertalen & Dupliceren ──────────────────────────────
+  document.getElementById('btn-translate').addEventListener('click', () => {
+    if (!anthropicKey) {
+      alert('Voer eerst een Claude API Key in en sla hem op.');
+      return;
+    }
+
+    document.getElementById('log-translate').innerHTML = '';
+    document.getElementById('warnings-panel').style.display = 'none';
+    collectedWarnings = [];
+    document.getElementById('btn-translate').disabled = true;
+
+    pendingLangs = Array.from(selectedLangs).map(l => l.toLowerCase());
+    addLog('log-translate', 'Teksten ophalen uit Figma...');
+    parent.postMessage({ pluginMessage: { type: 'get-texts' } }, '*');
+  });
+
+  // ── Cache wissen ───────────────────────────────────────────────
+  document.getElementById('btn-clear-cache').addEventListener('click', () => {
+    translationCache = {};
+    updateCacheStatus();
+    parent.postMessage({ pluginMessage: {
+      type: 'save-storage', key: 'translationCache', value: JSON.stringify({})
+    }}, '*');
+    addLog('log-translate', 'Cache gewist — volgende vertaalrun hervertaalt alles.', 'warn');
+    document.getElementById('log-translate').classList.add('open');
+  });
+
+  // ── TAB 2: Exporteren ──────────────────────────────────────────
+  document.getElementById('btn-export').addEventListener('click', () => {
+    if (!dropboxToken) {
+      alert('Voer eerst een Dropbox Access Token in en sla hem op.');
+      return;
+    }
+
+    document.getElementById('log-export').innerHTML = '';
+    document.getElementById('btn-export').disabled = true;
+
+    const langs = Array.from(selectedExportLangs);
+    parent.postMessage({ pluginMessage: { type: 'export', languages: langs } }, '*');
+  });
+
+  // ── Dropbox API ────────────────────────────────────────────────
+  async function dbxPost(endpoint, body) {
+    const resp = await fetch('https://api.dropboxapi.com/2/' + endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + dropboxToken,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error('Dropbox ' + endpoint + ': HTTP ' + resp.status + ' — ' + txt.slice(0, 180));
+    }
+    return resp.json();
+  }
+
+  async function mkdirDropbox(path) {
+    try {
+      await dbxPost('files/create_folder_v2', { path, autorename: false });
+    } catch (e) {
+      if (!e.message.includes('conflict')) throw e;
+    }
+  }
+
+  async function uploadFile(path, bytes) {
+    const resp = await fetch('https://content.dropboxapi.com/2/files/upload', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + dropboxToken,
+        'Dropbox-API-Arg': JSON.stringify({ path, mode: 'overwrite', autorename: false }),
+        'Content-Type': 'application/octet-stream',
+      },
+      body: new Uint8Array(bytes),
+    });
+    if (!resp.ok) {
+      const txt = await resp.text();
+      throw new Error('Upload HTTP ' + resp.status + ' — ' + txt.slice(0, 180));
+    }
+  }
+
+  async function handleUpload(msg) {
+    const { bytes, childFrameName, batchNum, lang } = msg;
+    try {
+      const langDir = dropboxRoot + '/' + batchNum + '/' + lang;
+      const filename = batchNum + '-Static-' + lang + '-' +
+        childFrameName.replace(/[^a-zA-Z0-9._\- ]/g, '-') + '.png';
+
+      await mkdirDropbox(langDir);
+      await uploadFile(langDir + '/' + filename, bytes);
+      addLog('log-export', 'Geüpload: ' + filename, 'ok');
+    } catch (e) {
+      addLog('log-export', 'FOUT (' + childFrameName + '): ' + e.name + ' — ' + e.message, 'err');
+    } finally {
+      pendingUploads--;
+      if (pendingUploads === 0) {
+        addLog('log-export', 'Alle uploads voltooid.', 'ok');
+        document.getElementById('btn-export').disabled = false;
+      }
+    }
+  }
+
+  // ── Berichten van code.js ──────────────────────────────────────
+  window.onmessage = async (event) => {
+    const msg = event.data.pluginMessage;
+    if (!msg) return;
+
+    if (msg.type === 'storage-loaded') {
+      // Load translation cache (new format)
+      if (msg.translationCache) {
+        try {
+          translationCache = JSON.parse(msg.translationCache);
+          updateCacheStatus();
+        } catch (_) {}
+      } else if (msg.translations) {
+        // Migrate old node_id-indexed format → text-indexed cache
+        try {
+          const old = JSON.parse(msg.translations);
+          for (const entry of Object.values(old)) {
+            if (entry.en && !translationCache[entry.en]) {
+              translationCache[entry.en] = { ...entry };
+            }
+          }
+          updateCacheStatus();
+        } catch (_) {}
+      }
+
+      if (msg.anthropicKey) {
+        anthropicKey = msg.anthropicKey;
+        document.getElementById('anthropic-key').value = msg.anthropicKey;
+      }
+      if (msg.dropboxRoot) {
+        dropboxRoot = msg.dropboxRoot;
+        document.getElementById('dropbox-root').value = msg.dropboxRoot;
+      } else {
+        document.getElementById('dropbox-root').value = dropboxRoot;
+      }
+      if (msg.dropboxToken) {
+        dropboxToken = msg.dropboxToken;
+        document.getElementById('dropbox-token').value = msg.dropboxToken;
+      }
+    }
+
+    if (msg.type === 'texts-ready') {
+      if (!pendingLangs) return;
+      const langs = pendingLangs;
+      pendingLangs = null;
+      pendingSourcePage = msg.sourcePage;
+      pendingNodeIds = msg.nodeIds || null;
+
+      if (msg.usingSelection) {
+        addLog('log-translate', `Selectiemodus: ${msg.nodeIds.length} frame(s) geselecteerd.`);
+      }
+      addLog('log-translate', `${msg.texts.length} unieke teksten gevonden.`);
+
+      // Translate any missing texts via Claude
+      try {
+        await autoTranslate(msg.texts, langs);
+      } catch (e) {
+        addLog('log-translate', 'Fout bij vertalen: ' + e.message, 'err');
+        document.getElementById('btn-translate').disabled = false;
+        return;
+      }
+
+      // Persist updated cache
+      parent.postMessage({ pluginMessage: {
+        type: 'save-storage', key: 'translationCache', value: JSON.stringify(translationCache)
+      }}, '*');
+      updateCacheStatus();
+
+      // Apply translations and duplicate frames
+      addLog('log-translate', 'Vertalingen toepassen en frames dupliceren...');
+      parent.postMessage({ pluginMessage: {
+        type: 'translate',
+        translations: translationCache,
+        sourcePage: pendingSourcePage,
+        languages: langs,
+        nodeIds: pendingNodeIds,
+      }}, '*');
+      pendingSourcePage = null;
+      pendingNodeIds = null;
+    }
+
+    if (msg.type === 'export-start') {
+      pendingUploads = msg.total;
+      addLog('log-export', msg.message);
+    }
+
+    if (msg.type === 'progress') {
+      addLog('log-translate', msg.message);
+    }
+
+    if (msg.type === 'done') {
+      addLog('log-translate', msg.message, 'ok');
+      document.getElementById('btn-translate').disabled = false;
+    }
+
+    if (msg.type === 'upload') {
+      await handleUpload(msg);
+    }
+
+    if (msg.type === 'error') {
+      const inExport = document.getElementById('panel-export').classList.contains('active');
+      addLog(inExport ? 'log-export' : 'log-translate', 'FOUT: ' + msg.message, 'err');
+      document.getElementById('btn-translate').disabled = false;
+      document.getElementById('btn-export').disabled = false;
+    }
+  };
+
+  // Laad opgeslagen data bij opstarten
+  parent.postMessage({ pluginMessage: { type: 'load-storage' } }, '*');
+</script>
+</body>
+</html>
